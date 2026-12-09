@@ -10,7 +10,7 @@ Israel Electric Corporation (IEC) smart-meter file.
 - **Private** — everything is processed and stored on your device only
 
 ## Use it
-Open the hosted URL on your phone → Share → **Add to Home Screen** to install it like an app.
+Open https://moshikohalfon.github.io/electricity-analysis/ on your phone → Share → **Add to Home Screen** to install it like an app.
 
 Get your data: IEC personal area → smart-meter consumption → request the detailed file.
 IEC emails `meter_LP_….csv`; import it from the **Data** tab.

@@ -7,8 +7,8 @@ mostly from the Claude app on the phone (cloud sessions on this GitHub repo).
 ## Stack
 - Vite + React 18 + TypeScript, Recharts for charts, idb-keyval for IndexedDB.
 - No backend. All user data stays in the browser (IndexedDB: hourly kWh; localStorage: settings).
-- Private repo, not hosted yet. `.github/workflows/deploy.yml` (GitHub Pages) is manual-only until hosting is decided
-  (options: make repo public for free Pages, GitHub Pro, or Vercel/Netlify which support private repos).
+- Public repo, hosted on GitHub Pages: https://moshikohalfon.github.io/electricity-analysis/
+  `.github/workflows/deploy.yml` deploys on every push to main (tests + build must pass). Never commit personal data.
 
 ## Commands
 - `npm run dev` — dev server (port 5173)
