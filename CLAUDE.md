@@ -7,7 +7,8 @@ mostly from the Claude app on the phone (cloud sessions on this GitHub repo).
 ## Stack
 - Vite + React 18 + TypeScript, Recharts for charts, idb-keyval for IndexedDB.
 - No backend. All user data stays in the browser (IndexedDB: hourly kWh; localStorage: settings).
-- Hosted on GitHub Pages; `.github/workflows/deploy.yml` deploys every push to `main`.
+- Private repo, not hosted yet. `.github/workflows/deploy.yml` (GitHub Pages) is manual-only until hosting is decided
+  (options: make repo public for free Pages, GitHub Pro, or Vercel/Netlify which support private repos).
 
 ## Commands
 - `npm run dev` — dev server (port 5173)

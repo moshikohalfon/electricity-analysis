@@ -10,7 +10,7 @@ Israel Electric Corporation (IEC) smart-meter file.
 - **Private** — everything is processed and stored on your device only
 
 ## Use it
-Open the GitHub Pages URL on your phone → Share → **Add to Home Screen** to install it like an app.
+Open the hosted URL on your phone → Share → **Add to Home Screen** to install it like an app.
 
 Get your data: IEC personal area → smart-meter consumption → request the detailed file.
 IEC emails `meter_LP_….csv`; import it from the **Data** tab.
@@ -22,4 +22,4 @@ npm run dev     # http://localhost:5173
 npm test
 npm run build
 ```
-Pushing to `main` deploys automatically via GitHub Actions. See `CLAUDE.md` for architecture notes.
+CI runs tests and the build on every pull request. See `CLAUDE.md` for architecture notes.
