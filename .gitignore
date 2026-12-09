@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.DS_Store
+# never commit personal consumption exports
+*.csv
+!tests/fixtures/*.csv
+*.tsbuildinfo
