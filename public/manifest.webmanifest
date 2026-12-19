@@ -1,7 +1,9 @@
 {
-  "name": "Home Energy",
-  "short_name": "Energy",
-  "description": "Analyze your home electricity consumption",
+  "name": "החשמל בבית",
+  "short_name": "החשמל בבית",
+  "description": "ניתוח צריכת החשמל בבית",
+  "lang": "he",
+  "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

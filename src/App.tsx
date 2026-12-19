@@ -35,7 +35,7 @@ export default function App() {
   setLang(settings.lang)
   const T = t()
   useEffect(() => { applyDocumentLang(settings.lang); document.title = t().appTitle }, [settings.lang])
-  const changeLang = (lang: Lang) => setSettings((s) => ({ ...s, lang }))
+  const changeLang = (lang: Lang) => setSettings((s) => ({ ...s, lang, langChosen: true }))
 
   useEffect(() => { loadData().then(setData) }, [])
   useEffect(() => { saveSettings(settings) }, [settings])

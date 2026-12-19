@@ -2,7 +2,7 @@
 import { get, set, delMany } from 'idb-keyval'
 import type { HourMap } from './parse'
 import { DEFAULT_PLANS, type Plan } from './plans'
-import { detectLang, type Lang } from './i18n'
+import { DEFAULT_LANG, type Lang } from './i18n'
 
 export interface ImportInfo {
   id: string
@@ -50,6 +50,7 @@ export interface Settings {
   price: number // ILS per kWh incl. VAT
   plans: Plan[]
   lang: Lang
+  langChosen?: boolean // true once the user picked a language; otherwise the default (Hebrew) applies
 }
 
 // IEC residential rate from 1 July 2026: 63.52 agorot/kWh incl. 18% VAT (Electricity Authority tariff book)
@@ -64,10 +65,10 @@ export function loadSettings(): Settings {
       const s = JSON.parse(raw) as Partial<Settings>
       // Only the user's discount edits are kept; names/windows always come from DEFAULT_PLANS
       const plans = DEFAULT_PLANS.map((p) => ({ ...p, discount: s.plans?.find((x) => x.id === p.id)?.discount ?? p.discount }))
-      return { price: s.price ?? DEFAULT_PRICE, plans, lang: s.lang === 'he' || s.lang === 'en' ? s.lang : detectLang() }
+      return { price: s.price ?? DEFAULT_PRICE, plans, lang: s.langChosen && (s.lang === 'he' || s.lang === 'en') ? s.lang : DEFAULT_LANG, langChosen: s.langChosen }
     }
   } catch { /* ignore */ }
-  return { price: DEFAULT_PRICE, plans: DEFAULT_PLANS, lang: detectLang() }
+  return { price: DEFAULT_PRICE, plans: DEFAULT_PLANS, lang: DEFAULT_LANG }
 }
 
 export function saveSettings(s: Settings) {

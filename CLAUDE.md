@@ -51,7 +51,7 @@ Always run `npm test` and `npm run build` before committing. CI runs both on eve
 - Chart series colors are fixed hex (`#7c5cff` violet, `#06b6d4` cyan, `#f59e0b` amber, `#f43f5e` rose).
 - Keep it fast: no new heavy dependencies without a good reason.
 - UI is bilingual: every user-visible string goes in `src/lib/i18n.ts` (both `en` and `he`; TypeScript enforces parity).
-  Language is in settings (`lang`), defaults to the device language; Hebrew sets `<html dir="rtl">`. Use logical CSS
+  Language is in settings (`lang`), Hebrew by default until the user picks one (`langChosen`); Hebrew sets `<html dir="rtl">`. Use logical CSS
   (`margin-inline-start`, `text-align: start/end`); charts and the heatmap stay `dir="ltr"` (time runs left→right).
 
 ## Roadmap

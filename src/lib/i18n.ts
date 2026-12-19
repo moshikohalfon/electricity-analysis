@@ -7,13 +7,8 @@ let current: Lang = 'en'
 export const getLang = (): Lang => current
 export const setLang = (l: Lang) => { current = l }
 
-export function detectLang(): Lang {
-  try {
-    const langs = navigator.languages?.length ? navigator.languages : [navigator.language]
-    if (langs.some((l) => /^(he|iw)\b/i.test(l))) return 'he'
-  } catch { /* ignore */ }
-  return 'en'
-}
+/** Hebrew is the default; English only when the user picks it (saved in settings). */
+export const DEFAULT_LANG: Lang = 'he'
 
 /** Apply <html lang/dir> for the chosen language. */
 export function applyDocumentLang(l: Lang) {
