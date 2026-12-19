@@ -32,6 +32,9 @@ Always run `npm test` and `npm run build` before committing. CI runs both on eve
 - A few preamble rows (customer name, address, meter number), then a header row containing
   `תאריך` (date), `מועד תחילת הפעימה` (interval start time), `צריכה בקוט"ש` (consumption kWh).
 - Newer files: `קוד מונה, מספר מונה, סוג מונה, תאריך, מועד תחילת הפעימה, צריכה בקוט"ש, ייצור בקוט"ש` (last = solar export).
+- Late-2026 files: `קוד ומספר מונה, סוג מונה, תאריך, מועד תחילת הפעימה, צריכה/ייצור בקוט"ש, הזרמה בקוט"ש` —
+  kWh column is shared (row's `סוג מונה` says צריכה/ייצור), solar export is `הזרמה`. Meter number sits in a
+  label row (`סוג מונה,קוד מונה,מספר מונה`) with values on the next row. Fixture: `tests/fixtures/iec-sample-2026h2.csv`.
 - Rows every 15 minutes: `01/11/2026,00:15,.212` — date is DD/MM/YYYY, numbers may start with `.`.
 - Parser aggregates to hourly values keyed `YYYY-MM-DDTHH`. New imports overwrite overlapping hours.
 

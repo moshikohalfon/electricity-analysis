@@ -7,6 +7,7 @@
  *   - a header row that contains "תאריך" (date), "מועד תחילת הפעימה" (interval start time)
  *     and "צריכה בקוט"ש" (consumption in kWh). Newer files also have meter code / meter
  *     number / meter type columns before the date, and "ייצור/השבה בקוט"ש" (export, solar) after.
+ *     Late-2026 files label the kWh column "צריכה/ייצור בקוט"ש" and put export in "הזרמה בקוט"ש".
  *   - one row per 15-minute interval: `01/01/2025,00:15,.212`
  *
  * The parser prefers header-based column detection and falls back to a heuristic
@@ -99,7 +100,7 @@ export function parseNumberCell(cell: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-interface Columns { date: number; time: number; kwh: number; exp: number; meter: number }
+interface Columns { date: number; time: number; kwh: number; exp: number; meter: number; type: number }
 
 function findHeader(rows: string[][]): { index: number; cols: Columns } | null {
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
@@ -108,10 +109,16 @@ function findHeader(rows: string[][]): { index: number; cols: Columns } | null {
     if (date === -1) continue
     const time = r.findIndex((c) => c.includes('מועד') || c.includes('שעה') || /^(time|hour)/i.test(c))
     const kwh = r.findIndex((c) => c.includes('צריכה') || /consumption|kwh/i.test(c))
-    const exp = r.findIndex((c) => c.includes('ייצור') || c.includes('השבה') || /export|production/i.test(c))
+    // Export (solar) column: "הזרמה בקוט"ש" in late-2026 files, "ייצור/השבה בקוט"ש" in older ones.
+    // Never the consumption column itself — newer files label it "צריכה/ייצור בקוט"ש".
+    let exp = r.findIndex((c, j) => j !== kwh && c.includes('הזרמה'))
+    if (exp === -1) {
+      exp = r.findIndex((c, j) => j !== kwh && (c.includes('ייצור') || c.includes('השבה') || /export|production/i.test(c)))
+    }
     const meter = r.findIndex((c) => c.includes('מספר מונה') || /meter.?(number|id)/i.test(c))
+    const type = r.findIndex((c) => c.includes('סוג מונה'))
     if (kwh === -1) continue
-    return { index: i, cols: { date, time, kwh, exp, meter } }
+    return { index: i, cols: { date, time, kwh, exp, meter, type } }
   }
   return null
 }
@@ -130,9 +137,17 @@ export function parseIecCsv(text: string): ParseResult {
   let meter: string | null = null
 
   // Pull meter number from the preamble ("מספר מונה,12345") if present
-  for (const r of rows.slice(0, header ? header.index : 15)) {
+  // or as a label row with the values on a later row ("סוג מונה,קוד מונה,מספר מונה" / "צריכה,503,26084593")
+  const preamble = rows.slice(0, header ? header.index : 15)
+  for (let i = 0; i < preamble.length && !meter; i++) {
+    const r = preamble[i]
     const idx = r.findIndex((c) => c.includes('מספר מונה') || c.includes('קוד מונה'))
-    if (idx !== -1 && r[idx + 1]) { meter = r[idx + 1]; break }
+    if (idx === -1) continue
+    if (/\d/.test(r[idx + 1] ?? '')) { meter = r[idx + 1]; break }
+    const col = r.findIndex((c) => c.includes('מספר מונה'))
+    if (col === -1) continue
+    const below = preamble.slice(i + 1).find((row) => /\d/.test(row[col] ?? ''))
+    if (below) meter = below[col]
   }
 
   const start = header ? header.index + 1 : 0
@@ -148,6 +163,14 @@ export function parseIecCsv(text: string): ParseResult {
       minutes = dt.minutes ?? (c.time !== -1 ? parseTimeCell(r[c.time] ?? '') : null)
       kwh = parseNumberCell(r[c.kwh] ?? '')
       if (c.exp !== -1) exp = parseNumberCell(r[c.exp] ?? '')
+      // Rows of a production meter ("סוג מונה" = ייצור) carry export in the shared kWh column
+      if (c.type !== -1 && (r[c.type] ?? '').includes('ייצור')) {
+        if (kwh != null && kwh > 0 && minutes != null) {
+          const stamp = day * 1440 + minutes
+          exportByMinute.set(stamp, (exportByMinute.get(stamp) ?? 0) + kwh)
+        }
+        continue
+      }
       if (!meter && c.meter !== -1 && r[c.meter]) meter = r[c.meter]
     } else {
       // Heuristic: first date cell, then a time cell, then the first number after it

@@ -21,6 +21,17 @@ describe('IEC CSV parser', () => {
     expect(r.exportHours['2026-01-01T12']).toBeCloseTo(0.35)
   })
 
+  it('parses the late-2026 layout (combined kWh column, export in הזרמה)', () => {
+    const r = parseIecCsv(decode(readFileSync(new URL('../../tests/fixtures/iec-sample-2026h2.csv', import.meta.url))))
+    expect(r.meter).toBe('11112222')
+    expect(r.hours['2026-07-15T00']).toBeCloseTo(0.3)
+    expect(r.hours['2026-07-15T12']).toBeCloseTo(0.1)
+    expect(r.hours['2026-07-15T13']).toBeUndefined() // production-meter row is not consumption
+    expect(r.exportHours['2026-07-15T00']).toBeUndefined() // consumption is not export
+    expect(r.exportHours['2026-07-15T12']).toBeCloseTo(0.7)
+    expect(r.exportHours['2026-07-15T13']).toBeCloseTo(0.6)
+  })
+
   it('parses the old 3-column layout', () => {
     const r = parseIecCsv('תאריך,מועד תחילת הפעימה,"צריכה בקוט""ש"\n15/03/2025,10:00,.5\n15/03/2025,10:15,.25\n')
     expect(r.hours['2025-03-15T10']).toBeCloseTo(0.75)
