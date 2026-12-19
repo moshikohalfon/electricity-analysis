@@ -25,6 +25,7 @@ Always run `npm test` and `npm run build` before committing. CI runs both on eve
 - `src/lib/dates.ts` — calendar math on "day numbers" (days since epoch, UTC) — never use local Date math.
 - `src/lib/demo.ts` — synthetic 1-year sample data.
 - `src/components/` — one file per tab: Overview, Trends, Patterns, Plans, DataTab; `ui.tsx` shared bits.
+- `src/lib/i18n.ts` — UI strings (English + Hebrew), `t()` for the current language, `ltr()` to keep time ranges in order in RTL.
 - `src/styles.css` — design tokens (CSS variables, light + dark), all styling. No CSS framework.
 
 ## IEC file format (verified against real exports / open-source parsers)
@@ -49,10 +50,12 @@ Always run `npm test` and `npm run build` before committing. CI runs both on eve
 - Colors only via CSS variables in `:root` (dark overrides in the `prefers-color-scheme` block).
 - Chart series colors are fixed hex (`#7c5cff` violet, `#06b6d4` cyan, `#f59e0b` amber, `#f43f5e` rose).
 - Keep it fast: no new heavy dependencies without a good reason.
+- UI is bilingual: every user-visible string goes in `src/lib/i18n.ts` (both `en` and `he`; TypeScript enforces parity).
+  Language is in settings (`lang`), defaults to the device language; Hebrew sets `<html dir="rtl">`. Use logical CSS
+  (`margin-inline-start`, `text-align: start/end`); charts and the heatmap stay `dir="ltr"` (time runs left→right).
 
 ## Roadmap
 - Automatic data fetch from IEC using the open-source `iec-api` (GuyKh/py-iec-api) — needs a small backend
   or GitHub Action since IEC login can't run in the browser (CORS + OTP).
-- Hebrew / RTL UI option.
 - Solar export analysis (data is already parsed into `exportHours`).
 - Excel (.xlsx) import.

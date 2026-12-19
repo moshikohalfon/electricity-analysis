@@ -28,7 +28,11 @@ export interface ParseResult {
   meter: string | null
 }
 
-export class ParseError extends Error {}
+export type ParseErrorCode = 'empty' | 'noReadings' | 'excel'
+
+export class ParseError extends Error {
+  constructor(message: string, readonly code?: ParseErrorCode) { super(message) }
+}
 
 /** Decode bytes as UTF-8, falling back to Windows-1255 (legacy Hebrew Excel exports). */
 export function decode(buf: ArrayBuffer | Uint8Array): string {
@@ -125,7 +129,7 @@ function findHeader(rows: string[][]): { index: number; cols: Columns } | null {
 
 export function parseIecCsv(text: string): ParseResult {
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '')
-  if (lines.length === 0) throw new ParseError('The file is empty.')
+  if (lines.length === 0) throw new ParseError('The file is empty.', 'empty')
   const delim = detectDelimiter(lines)
   const rows = lines.map((l) => splitCsvLine(l, delim))
   const header = findHeader(rows)
@@ -200,6 +204,7 @@ export function parseIecCsv(text: string): ParseResult {
   if (byMinute.size === 0) {
     throw new ParseError(
       'No consumption readings found. Make sure this is the smart-meter CSV from the IEC personal area (it has date, interval start time and kWh columns).',
+      'noReadings',
     )
   }
 
@@ -236,7 +241,7 @@ function toHours(byMinute: Map<number, number>): HourMap {
 
 export async function parseFile(file: File): Promise<ParseResult> {
   if (/\.(xlsx?|xlsm)$/i.test(file.name)) {
-    throw new ParseError('Excel files are not supported yet — open it and "Save as CSV", or use the CSV that IEC emails you.')
+    throw new ParseError('Excel files are not supported yet — open it and "Save as CSV", or use the CSV that IEC emails you.', 'excel')
   }
   return parseIecCsv(decode(await file.arrayBuffer()))
 }

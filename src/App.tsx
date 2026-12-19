@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { RANGES, rangeWindow, slice, summarize, toHourList, type RangeKey } from './lib/analytics'
 import { evaluatePlans, type Plan } from './lib/plans'
-import { parseFile } from './lib/parse'
+import { ParseError, parseFile } from './lib/parse'
+import { applyDocumentLang, setLang, t, type Lang } from './lib/i18n'
 import { demoHours } from './lib/demo'
 import { clearData, loadData, loadSettings, mergeImport, saveSettings, type DataState, type Settings } from './lib/store'
 import { fmtDay } from './lib/dates'
@@ -14,15 +15,13 @@ import { Plans } from './components/Plans'
 import { DataTab, HowTo, ImportBox } from './components/DataTab'
 
 type Tab = 'overview' | 'trends' | 'patterns' | 'plans' | 'data'
-const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
-  { key: 'overview', label: 'Home', icon: Home },
-  { key: 'trends', label: 'Trends', icon: Chart },
-  { key: 'patterns', label: 'Patterns', icon: Grid },
-  { key: 'plans', label: 'Plans', icon: Tag },
-  { key: 'data', label: 'Data', icon: Folder },
+const TABS: { key: Tab; icon: typeof Home }[] = [
+  { key: 'overview', icon: Home },
+  { key: 'trends', icon: Chart },
+  { key: 'patterns', icon: Grid },
+  { key: 'plans', icon: Tag },
+  { key: 'data', icon: Folder },
 ]
-const TITLES: Record<Tab, string> = { overview: 'Home Energy', trends: 'Trends', patterns: 'Patterns', plans: 'Plans', data: 'Data' }
-const RANGE_LONG: Record<RangeKey, string> = { '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 3 months', '1y': 'last 12 months', all: 'all time' }
 
 export default function App() {
   const [data, setData] = useState<DataState | null>(null)
@@ -31,6 +30,12 @@ export default function App() {
   const [range, setRange] = useState<RangeKey>('30d')
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null)
+
+  // Set the UI language before any child renders; helpers in lib/ read it via t()
+  setLang(settings.lang)
+  const T = t()
+  useEffect(() => { applyDocumentLang(settings.lang); document.title = t().appTitle }, [settings.lang])
+  const changeLang = (lang: Lang) => setSettings((s) => ({ ...s, lang }))
 
   useEffect(() => { loadData().then(setData) }, [])
   useEffect(() => { saveSettings(settings) }, [settings])
@@ -63,10 +68,11 @@ export default function App() {
         name: file.name, at: Date.now(), readings: r.readings, first: r.first!, last: r.last!, source: 'file', meter: r.meter,
       }, hadDemo)
       setData(next)
-      setToast({ msg: `Imported ${r.readings.toLocaleString('en-US')} readings · ${r.first} → ${r.last}` })
+      setToast({ msg: t().imported(r.readings.toLocaleString('en-US'), r.first!, r.last!) })
       setTab('overview')
     } catch (e) {
-      setToast({ msg: e instanceof Error ? e.message : 'Could not read this file.', err: true })
+      const msg = e instanceof ParseError && e.code ? t().errors[e.code] : e instanceof Error ? e.message : t().readError
+      setToast({ msg, err: true })
     } finally {
       setBusy(false)
     }
@@ -82,13 +88,13 @@ export default function App() {
     }, true)
     setData(next)
     setTab('overview')
-    setToast({ msg: 'Loaded sample data — import your own file any time' })
+    setToast({ msg: t().sampleLoaded })
   }
 
   async function clear() {
-    if (!confirm('Delete all imported consumption data from this device?')) return
+    if (!confirm(t().confirmClear)) return
     setData(await clearData())
-    setToast({ msg: 'All data deleted' })
+    setToast({ msg: t().cleared })
   }
 
   const updatePlan = (p: Plan) => setSettings((s) => ({ ...s, plans: s.plans.map((x) => (x.id === p.id ? p : x)) }))
@@ -103,18 +109,23 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div>
-          <h1>{TITLES[tab]}</h1>
+          <h1>{tab === 'overview' ? T.appTitle : T.tabs[tab]}</h1>
           <div className="sub">
-            {empty ? 'Electricity insights for your home'
-              : win ? `${fmtDay(win.start, true)} – ${fmtDay(win.end, true)}${isDemo ? ' · sample data' : ''}` : ''}
+            {empty ? T.subtitleEmpty
+              : win ? `${fmtDay(win.start, true)} – ${fmtDay(win.end, true)}${isDemo ? T.sampleSuffix : ''}` : ''}
           </div>
         </div>
-        <div className="logo"><Bolt width={20} height={20} /></div>
+        <div className="top-actions">
+          <button className="lang-btn" onClick={() => changeLang(settings.lang === 'he' ? 'en' : 'he')} aria-label={T.switchLangAria}>
+            {T.switchLang}
+          </button>
+          <div className="logo"><Bolt width={20} height={20} /></div>
+        </div>
       </header>
 
       {showRange && (
         <div className="sticky-range">
-          <Segmented value={range} onChange={setRange} options={RANGES.map((r) => ({ key: r.key, label: r.label }))} />
+          <Segmented value={range} onChange={setRange} options={RANGES.map((r) => ({ key: r.key, label: T.ranges[r.key] }))} />
         </div>
       )}
 
@@ -122,36 +133,36 @@ export default function App() {
         <div className="stack fade">
           <div className="card welcome">
             <div className="orb"><Bolt width={38} height={38} /></div>
-            <h2>See where your power goes</h2>
-            <p>Import the smart-meter file from the Israel Electric Corporation to see trends, daily patterns and which supplier plan saves you the most.</p>
+            <h2>{T.welcomeTitle}</h2>
+            <p>{T.welcomeBody}</p>
             <div className="actions">
               <ImportBox busy={busy} onFile={importFile} />
-              <button className="btn ghost block" onClick={loadDemo}>Explore with sample data</button>
+              <button className="btn ghost block" onClick={loadDemo}>{T.exploreSample}</button>
             </div>
           </div>
-          <div className="card"><h3 style={{ marginBottom: 12 }}>How to get your file</h3><HowTo /></div>
+          <div className="card"><h3 style={{ marginBottom: 12 }}>{T.howToTitle}</h3><HowTo /></div>
         </div>
       ) : (
         <main key={tab}>
           {tab === 'overview' && win && (
             <Overview hours={current} win={win} summary={summary} prevTotal={prevTotal} price={settings.price}
-              rangeLabel={range !== 'all' && win.days < (RANGES.find((r) => r.key === range)!.days ?? 0) ? `all ${win.days} days` : RANGE_LONG[range]} plans={planResults} onPlans={() => setTab('plans')} />
+              rangeLabel={range !== 'all' && win.days < (RANGES.find((r) => r.key === range)!.days ?? 0) ? T.allDays(win.days) : T.rangeLong[range]} plans={planResults} onPlans={() => setTab('plans')} />
           )}
           {tab === 'trends' && <Trends hours={current} range={range} price={settings.price} />}
           {tab === 'patterns' && <Patterns hours={current} />}
           {tab === 'plans' && <Plans results={planResults} days={summary.days} price={settings.price} onChange={updatePlan} />}
           {tab === 'data' && (
             <DataTab imports={data.imports} hourCount={all.length} price={settings.price} busy={busy}
-              onFile={importFile} onDemo={loadDemo} onPrice={(price) => setSettings((s) => ({ ...s, price }))} onClear={clear} />
+              onFile={importFile} onDemo={loadDemo} lang={settings.lang} onLang={changeLang} onPrice={(price) => setSettings((s) => ({ ...s, price }))} onClear={clear} />
           )}
         </main>
       )}
 
       <nav className="nav">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button key={key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)} aria-label={label}>
+        {TABS.map(({ key, icon: Icon }) => (
+          <button key={key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)} aria-label={T.tabs[key]}>
             <Icon width={21} height={21} />
-            {label}
+            {T.tabs[key]}
           </button>
         ))}
       </nav>

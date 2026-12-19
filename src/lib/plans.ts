@@ -4,6 +4,7 @@
 // Suppliers change these often, so every plan is editable in the app.
 import type { Hour } from './analytics'
 import { dow } from './dates'
+import { ltr, t } from './i18n'
 
 export interface Plan {
   id: string
@@ -53,7 +54,13 @@ export function evaluatePlans(hours: Hour[], price: number, plans: Plan[]): Plan
 }
 
 export function windowLabel(p: Plan): string {
+  const w = t().win
   const hh = (h: number) => `${String(h % 24).padStart(2, '0')}:00`
-  const hours = p.startHour === 0 && p.endHour === 24 ? '24/7' : `${hh(p.startHour)}–${hh(p.endHour)}`
-  return p.sunThuOnly ? `Sun–Thu ${hours}` : hours === '24/7' ? 'All hours' : `Daily ${hours}`
+  const hours = p.startHour === 0 && p.endHour === 24 ? '24/7' : ltr(`${hh(p.startHour)}–${hh(p.endHour)}`)
+  return p.sunThuOnly ? w.sunThu(hours) : hours === '24/7' ? w.allHours : w.daily(hours)
+}
+
+/** Plan name and note in the current UI language (falls back to the plan's own text). */
+export function planText(p: Plan): { name: string; note: string } {
+  return t().plans[p.id] ?? { name: p.name, note: p.note }
 }
